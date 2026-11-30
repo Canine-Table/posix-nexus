@@ -100,7 +100,7 @@ nx_bc_euc()
         <build exit;>
     ' "$@"
 
-    __nx_bc_alg "$@" -c "nx_euc($NEX_Gk_x,$NEX_G_y)" || {
+    __nx_bc_alg "$@" -c "nx_euc($NEX_Gk_x,$NEX_Gk_y)" || {
         nx_tty_print -e 'euc(x,y) domain breach — x,y must be non‑negative integers\n'
         exit 227
     }

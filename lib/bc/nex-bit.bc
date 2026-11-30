@@ -1,0 +1,22 @@
+#nx_include NEX_L:/bc/nex-algebra.bc
+
+define nx_bit_is(n1, n2) {
+	return nx_pt_floor(nx_pt_mod(n1 / (n2 + (n2 == 0)), 2)) == 1
+}
+
+define nx_bit_assign(n1, n2, b) {
+	return n1 + ((b == 1) - nx_bit_is(n1, n2)) * n2
+}
+
+define nx_bit_on(n1, n2) {
+	return nx_bit_assign(n1, n2, 1)
+}
+
+define nx_bit_off(n1, n2) {
+	return nx_bit_assign(n1, n2, 0)
+}
+
+define nx_bit_flip(n1, n2) {
+	return nx_bit_assign(n1, n2, !nx_bit_is(n1, n2))
+}
+
