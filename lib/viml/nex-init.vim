@@ -42,67 +42,82 @@ function! s:NxEnviron()
 	call s:NxLoadLua()
 endfunction
 
+function s:NxScriptNames()
+	let l:out = ''
+	redir => l:out
+	silent scriptnames
+	redir END
+	let scripts = []
+	for l:line in split(l:out, "\n")
+		call add(l:scripts, matchstr(l:line, '^\s*\d\+:\s*\zs.*'))
+	endfor
+	return scripts
+endfunction
+
 function! s:NxResolveVimlRoot()
 	" Case 1: already set and valid
-	if has_key(g:nex_src.vim, 'root') && isdirectory(g:nex_src.vim.root)
-		return g:nex_src.vim.root
+	if has_key(g:nex_src['vim'], 'root') && isdirectory(g:nex_src['vim']['root'])
+		return g:nex_src['vim']['root']
 	endif
 
-	" Case 2: resolve from <sfile>
+	" case 3: resolve from getscriptinfo
+	for s in s:NxScriptNames()
+		let l:tmpa = split(s, 'nex-init.')
+		if len(l:tmpa) == 2 && l:tmpa[1] ==# 'vim'
+			let g:nex_src.vim.init =  l:tmpa[0] . 'nex-init.vim'
+			let g:nex_src['vim']['root'] = l:tmpa[0]
+			return l:tmpa[0]
+		endif
+	endfor
+
+	" Case 3: resolve from <sfile>
 	let l:init = fnamemodify(expand('<sfile>'), ':p')
 	let l:parts = split(l:init, '\.vim')
 	if len(l:parts) == 2
 		let l:parts = split(l:parts[0], 'VIMINIT..script ')
-		let g:nex_src.vim.cwd = l:parts[0]
-		let g:nex_src.vim.init = l:parts[1] . '.vim'
-		let g:nex_src.vim.root = split(fnamemodify(l:init, ":h") . '/', 'VIMINIT..script ')[1]
-		return g:nex_src.vim.root
+		let g:nex_src['vim']['cwd'] = l:parts[0]
+		let g:nex_src['vim']['init'] = l:parts[1] . '.vim'
+		let g:nex_src['vim']['root'] = split(fnamemodify(l:init, ":h") . '/', 'VIMINIT..script ')[1]
+		return g:nex_src['vim']['root']
 	endif
 
-	" Case 3: resolve from getscriptinfo()
-	for s in getscriptinfo()
-		let l:tmpa = split(s['name'], 'nex-init.')
-		if len(l:tmpa) == 2 && l:tmpa[1] ==# 'vim'
-			let g:nex_src.vim.init = l:tmpa[0]
-			let g:nex_src.vim.root  = s['name']
-			return g:nex_src.vim.root
-		endif
-	endfor
+
+
 	return g:null
 endfunction
 
 function! s:NxResolveLibRoot()
 	" Case 1: already set
-	if has_key(g:nex_src, 'lib') && isdirectory(g:nex_src.lib)
-		return g:nex_src.lib
+	if has_key(g:nex_src, 'lib') && isdirectory(g:nex_src['lib'])
+		return g:nex_src['lib']
 	endif
 
 	" Case 2: environment variable
-	let l:env = getenv('NEXUS_LIB')
+	let l:env = $NEXUS_LIB
 	if !empty(l:env) && isdirectory(l:env)
-		let g:nex_src.lib = l:env
-		return g:nex_src.lib
+		let g:nex_src['lib'] = l:env
+		return g:nex_src['lib']
 	endif
 
 	" Case 3: derive from viml root
-	if has_key(g:nex_src.vim, 'root') && isdirectory(g:nex_src.vim.root)
-		let l:parts = split(g:nex_src.vim.root, '/lib/')
+	if has_key(g:nex_src['vim'], 'root') && isdirectory(g:nex_src['vim']['root'])
+		let l:parts = split(g:nex_src['vim']['root'], '/lib/')
 		if len(l:parts) == 2
-			let g:nex_src.lib = l:parts[0]
-			return g:nex_src.lib
+			let g:nex_src['lib'] = l:parts[0]
+			return g:nex_src['lib']
 		endif
 	endif
 	return g:null
 endfunction
 
 function! s:NxLoadLua()
-	if NxHasLua() == g:null || !(has_key(g:nex_src, 'lib') && isdirectory(g:nex_src.lib))
+	if NxHasLua() == g:null || !(has_key(g:nex_src, 'lib') && isdirectory(g:nex_src['lib']))
 		return
 	endif
-	let l:path = fnamemodify(g:nex_src.lib . '/lua/vim/nex-init.lua', ':p')
+	let l:path = fnamemodify(g:nex_src['lib'] . '/lua/vim/nex-init.lua', ':p')
 	if filereadable(l:path)
-		let g:nex_src.lua.init = l:path
-		let g:nex_src.lua.root = fnamemodify(l:path, ':h') . '/'
+		let g:nex_src['lua']['init'] = l:path
+		let g:nex_src['lua']['root'] = fnamemodify(l:path, ':h') . '/'
 		execute 'luafile ' . l:path
 	endif
 endfunction
@@ -154,8 +169,8 @@ function! NxLuaLoader(file)
 endfunction
 
 function! NxCallFile(...)
-	if has_key(g:nex_src.vim, 'root') && isdirectory(g:nex_src.vim.root)
-		if has_key(g:nex_src.lua, 'root') && isdirectory(g:nex_src.lua.root)
+	if has_key(g:nex_src['vim'], 'root') && isdirectory(g:nex_src['vim']['root'])
+		if has_key(g:nex_src['lua'], 'root') && isdirectory(g:nex_src['lua']['root'])
 			for a in a:000
 				if NxVimLoader(a) == g:false
 					call NxLuaLoader(a)
@@ -166,7 +181,7 @@ function! NxCallFile(...)
 				call NxVimLoader(a)
 			endfor
 		endif
-	elseif has_key(g:nex_src.lua, 'root') && isdirectory(g:nex_src.lua.root)
+	elseif has_key(g:nex_src['lua'], 'root') && isdirectory(g:nex_src['lua']['root'])
 		for a in a:000
 			call NxLuaLoader(a)
 		endfor
