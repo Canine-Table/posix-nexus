@@ -4,6 +4,10 @@
 ;; sets it on the `default' face. Order is preference, first wins.
 ;;; Code:
 
+
+;;; nex-font.el --- Font preference -*- lexical-binding: t; -*-
+;;; Code:
+
 (defvar nex-font-preferences
   '("Linux Biolinum" "Linux Libertine" "Liberation Mono" "Terminus")
   "Font families in preference order. First installed wins.")
@@ -19,7 +23,7 @@
               (font-family-list))))
 
 (defun nex-font-pick ()
-  "Return the first family in `nex-font-preferences' that is installed."
+  "Return first family in `nex-font-preferences' that is installed."
   (seq-find #'nex-font-available-p nex-font-preferences))
 
 (if window-system
@@ -27,7 +31,7 @@
       (when family
         (set-face-attribute 'default nil :family family)
         (nex-log 4 "nex-font: using %s" family)))
-  (nex-log 5 "nex-font: terminal Emacs, font controlled by terminal"))
+  (nex-log 5 "nex-font: terminal Emacs, font is terminal's job"))
 
 (provide 'nex-font)
 ;;; nex-font.el ends here

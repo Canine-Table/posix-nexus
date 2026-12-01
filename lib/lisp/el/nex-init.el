@@ -118,6 +118,12 @@ Silent no-op otherwise. Traces at debug level."
 (when (and (fboundp 'nex-has-p) (nex-has-p 'sqlite))
 	(nex-load-safe "module.d/nex-sqlite.el"))
 
+(let ((nex-os-init (nex--os-init-file)))
+  (when nex-os-init
+		(nex-log 1 "os init file %s loaded" nex-os-init)
+    (nex-load-safe nex-os-init)))
+
+
 (nex-log 5 "nex: init enter (initializing=%S loaded-count=%d)"
 				 nex--initializing-p (length nex-loaded))
 

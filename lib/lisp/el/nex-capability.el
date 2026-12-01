@@ -62,7 +62,16 @@
 	"Return `t' if CAPABILITY is probed as available, else `nil'."
 	(nex-cap--bool (cdr (assq capability nex-capabilities))))
 
-;;;(nex-capability-refresh)
+(defun nex--os-init-file ()
+	"Return relative init filename under `nex-el-root' for `system-type', or nil."
+	(pcase system-type
+		('gnu/linux		"module.d/linux.d/nex-os-init.el")
+		('darwin			"module.d/darwin.d/nex-os-init.el")
+		('berkeley-unix	"module.d/berkeley.d/nex-os-init.el")
+		('windows-nt	"module.d/windows.d/nex-os-init.el")
+		(_						nil)))
+
+(nex-capability-refresh)
 
 (provide 'nex-capability)
 ;;; nex-capability.el ends here
