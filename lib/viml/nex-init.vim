@@ -43,14 +43,14 @@ function! s:NxEnviron()
 endfunction
 
 function s:NxScriptNames()
-	let l:out = ''
-	redir => l:out
+	redir @t
 	silent scriptnames
 	redir END
 	let scripts = []
-	for l:line in split(l:out, "\n")
+	for l:line in split(getreg('t'), "\n")
 		call add(l:scripts, matchstr(l:line, '^\s*\d\+:\s*\zs.*'))
 	endfor
+	call setreg('t', '')
 	return scripts
 endfunction
 

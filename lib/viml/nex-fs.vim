@@ -11,15 +11,15 @@ function! NxVimVersion()
 			source $VIMRUNTIME/defaults.vim
 		endif
 	endif
-	if g:nex.os == 'win32'
-		let tmpa = getenv("HOME") . "/vimfiles/"
+	if g:nex['os'] == 'win32'
+		let tmpa = $HOME . "/vimfiles/"
 	else
-		let tmpa = getenv("HOME") . "/.vim/"
+		let tmpa = $HOME . "/.vim/"
 	endif
-	let g:nex_src.vim.data = tmpa
-	let g:nex_src.vim.cache = tmpa
-	let g:nex_src.vim.config = tmpa
-	call NxContainer(g:nex_src.vim.config . "/pack/")
+	let g:nex_src['vim']['data'] = tmpa
+	let g:nex_src['vim']['cache'] = tmpa
+	let g:nex_src['vim']['config'] = tmpa
+	call NxContainer(g:nex_src['vim']['config'] . "/pack/")
 endfunction
 
 function! NxBaseName(arg)
@@ -43,19 +43,19 @@ endfunction
 
 function! NxNeoVimPaths()
 	if g:nex.os == 'win32'
-		let g:nex_src.vim.data = getenv("HOME") . '/AppData/Local/nvim/'
-		let g:nex_src.vim.config = getenv("HOME") . '/AppData/Local/nvim-data/'
-		let g:nex_src.vim.cache = getenv("HOME") . '/AppData/Local/nvim-cache/'
+		let g:nex_src['vim']['data'] = $HOME . '/AppData/Local/nvim/'
+		let g:nex_src['vim']['config'] = $HOME . '/AppData/Local/nvim-data/'
+		let g:nex_src['vim']['cache'] = $HOME . '/AppData/Local/nvim-cache/'
 	else
-		let g:nex_src.vim.data = getenv("HOME") . '/.local/share/nvim/'
-		let g:nex_src.vim.config = getenv("HOME") . '/.config/nvim/'
-		let g:nex_src.vim.cache = getenv("HOME") . '/.cache/nvim/'
+		let g:nex_src['vim']['data'] = $HOME . '/.local/share/nvim/'
+		let g:nex_src['vim']['config'] = $HOME . '/.config/nvim/'
+		let g:nex_src['vim']['cache'] = $HOME . '/.cache/nvim/'
 	endif
 endfunction
 
 function! NxGlobalVariableLogger(f = '', v = '')
 	" Open a log file for writing
-	let logfile = expand(g:nex_src.log . strftime("%Y-%m-%d_%H_%M_%S-") . (type(a:f) == v:t_string && a:f != "" ? a:f : NxRandomChars()) . '.log')
+	let logfile = expand(g:nex_src['log'] . strftime("%Y-%m-%d_%H_%M_%S-") . (type(a:f) == v:t_string && a:f != "" ? a:f : NxRandomChars()) . '.log')
 	call writefile([], logfile)  " clear file first
 	" Loop through all global variables
 	for [name, Value] in items(g:)
@@ -65,5 +65,52 @@ function! NxGlobalVariableLogger(f = '', v = '')
 		endif
 	endfor
 	echo "variables written to " . logfile
+endfunction
+
+function! NxCaptureCmd(cmd) abort
+  let l:save_t = getreg('t')
+  let l:save_t_type = getregtype('t')
+
+  try
+    redir @p
+      silent execute a:cmd
+    redir END
+
+    enew
+    setlocal buftype=nofile bufhidden=wipe noswapfile
+    put! p
+    if line('$') > 1 && getline('$') ==# ''
+      silent $delete _
+    endif
+  finally
+    call setreg('t', l:save_t, l:save_t_type)
+  endtry
+
+endfunction
+
+function! NxInsertCmdAtCursor(cmd) abort
+  let l:save_t = getreg('t')
+  let l:save_t_type = getregtype('t')
+  let l:orig_line = line('.')
+  let l:orig_col = col('.')
+
+  try
+    redir @t
+      silent execute a:cmd
+    redir END
+
+    " Paste register t below the current cursor line (use 'put! t' for above)
+    put t
+
+    " Trim trailing blank line left by :put if needed
+    if line('$') > 1 && getline('$') ==# ''
+      silent $delete _
+    endif
+
+    " Return cursor to its original line and column
+    call cursor(l:orig_line, l:orig_col)
+  finally
+    call setreg('t', l:save_t, l:save_t_type)
+  endtry
 endfunction
 
